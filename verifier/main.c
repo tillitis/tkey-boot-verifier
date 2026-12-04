@@ -223,9 +223,6 @@ static void wait_for_app_chunk(struct context *ctx)
 			assert(1 == 2);
 		}
 
-		rsp[0] = FRAME_STATUS_OK;
-		appreply(pkt.hdr, CMD_UPDATE_APP_CHUNK, rsp);
-
 		if (update_app_is_written(&ctx->update_ctx)) {
 			if (update_finalize(&ctx->update_ctx) != 0) {
 				rsp[0] = FRAME_STATUS_NOK;
@@ -233,11 +230,17 @@ static void wait_for_app_chunk(struct context *ctx)
 				assert(1 == 2);
 			}
 
+			rsp[0] = FRAME_STATUS_OK;
+			appreply(pkt.hdr, CMD_UPDATE_APP_CHUNK, rsp);
+
 			struct reset rst = {0};
 			rst.type = START_FLASH0;
 			rst.next_app_data[0] = BV_NAD_BOOT_APP_1;
 			sys_reset(&rst, 1);
 		}
+
+		rsp[0] = FRAME_STATUS_OK;
+		appreply(pkt.hdr, CMD_UPDATE_APP_CHUNK, rsp);
 
 		break;
 
