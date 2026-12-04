@@ -397,12 +397,21 @@ Response:
 
 Stores a chunk of an application onto the TKey. The chunk will be
 written to the address pointed to by the internal update address
-counter.
+counter. The bytes in each chunk are hashed to recreate the app
+digest.
 
 After this command succeeds the size of the provided data has been
-added to the internal update address counter. When the last chunk has
-been stored, the device will automatically reset and the installed app
-started.
+added to the internal update address counter.
+
+When the last chunk has been stored, the device verifies that the
+digest of the app it has stored is the same as the `app_digest` it
+verified in the signature during `CMD_UPDATE_APP_INIT`. Only then is
+the app committed. The device will reset and boot the installed app.
+
+If the stored app does not match the `app_digest`, the device replies
+`STATUS_BAD` and halts its CPU. After a power cycle the device then
+boots into command mode with no app installed (indicated by the LED),
+and the installation can be retried.
 
 All commands must contain 127 bytes of data. If the size of the last
 chunk is not 127, zero-pad until it is.
@@ -410,7 +419,8 @@ chunk is not 127, zero-pad until it is.
 Response:
 
 - `STATUS_OK`
-- `STATUS_BAD`: Storing app chunk failed.
+- `STATUS_BAD`: Storing app chunk failed, or the stored app did not
+  match the certified app digest.
 
 ## Licenses and SPDX tags
 

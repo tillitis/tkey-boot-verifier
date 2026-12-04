@@ -35,6 +35,7 @@ int update_init(struct update_ctx *ctx, size_t app_size, uint8_t app_digest[32],
 	memcpy(ctx->app_digest, app_digest, sizeof(ctx->app_digest));
 	memcpy(ctx->app_signature, app_signature, sizeof(ctx->app_signature));
 	memcpy(ctx->app_name, app_name, sizeof(ctx->app_name));
+	(void)blake2s_init(&ctx->digest_ctx, 32, NULL, 0);
 
 	struct app_metadata metadata = {0};
 
@@ -85,6 +86,8 @@ int update_write(struct update_ctx *ctx, uint8_t *data, size_t data_len)
 	assert(ctx->upload_size > ctx->upload_offset);
 	data_len = MIN(ctx->upload_size - ctx->upload_offset, data_len);
 
+	blake2s_update(&ctx->digest_ctx, data, data_len);
+
 	if (write_app(ctx->upload_offset, data, data_len) != 0) {
 		return -1;
 	}
@@ -101,8 +104,14 @@ bool update_app_is_written(struct update_ctx *ctx)
 
 int update_finalize(struct update_ctx *ctx)
 {
-
+	uint8_t computed_digest[32] = {0};
 	struct app_metadata metadata = {0};
+
+	blake2s_final(&ctx->digest_ctx, computed_digest);
+	if (memcmp(computed_digest, ctx->app_digest, sizeof(computed_digest)) !=
+	    0) {
+		return -1;
+	}
 
 	if (sys_preload_get_metadata(&metadata) != 0) {
 		return -1;
@@ -128,6 +137,7 @@ int update_finalize(struct update_ctx *ctx)
 		return -1;
 	}
 
+	memset(computed_digest, 0, sizeof(computed_digest));
 	memset(ctx, 0, sizeof(struct update_ctx));
 	memset(&metadata, 0, sizeof(metadata));
 
