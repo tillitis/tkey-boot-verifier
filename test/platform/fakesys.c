@@ -114,6 +114,11 @@ bool fakesys_preload_contains_pubkey(const uint8_t *expected_pubkey)
 	return ret == 0 ? true : false;
 }
 
+size_t fakesys_preload_get_size(void)
+{
+	return state.metadata.size;
+}
+
 bool fakesys_preload_range_contains_ff(uint32_t start, uint32_t stop)
 {
 	if (start == stop) {
