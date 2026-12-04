@@ -4,6 +4,7 @@
 #ifndef UPDATE_H
 #define UPDATE_H
 
+#include <blake2s/blake2s.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -14,6 +15,7 @@ struct update_ctx {
 	uint8_t app_digest[32];
 	uint8_t app_signature[64];
 	uint8_t app_name[16];
+	blake2s_ctx digest_ctx;
 };
 
 int write_app(uint32_t addr, uint8_t *data, size_t sz);
