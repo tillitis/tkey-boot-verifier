@@ -14,12 +14,15 @@
 
 #include "../../verifier/update.h"
 #include "../platform/fakesys.h"
+#include "../utils/bv_testcert.h"
 #include "../utils/tcmocka_util.h"
 
 static void test_write_app_can_write_app_to_erased_slot(void **state);
 static void test_write_app_should_only_write_app(void **state);
 static void test_write_app_should_fail_when_app_is_too_large(void **state);
 static void test_update_can_update_app(void **state);
+static void test_update_finalize_should_fail_w_wrong_app(void **state);
+static void test_update_should_accept_padded_last_chunk(void **state);
 static void test_update_should_fail_w_invalid_signature(void **state);
 static void test_update_should_fail_on_invalid_size_input(void **state);
 static void test_update_should_not_clear_pubkey(void **state);
@@ -29,6 +32,8 @@ int main(void)
 {
 	const struct CMUnitTest tests[] = {
 	    cmocka_unit_test(test_update_can_update_app),
+	    cmocka_unit_test(test_update_finalize_should_fail_w_wrong_app),
+	    cmocka_unit_test(test_update_should_accept_padded_last_chunk),
 	    cmocka_unit_test(test_update_should_fail_w_invalid_signature),
 	    cmocka_unit_test(test_update_should_fail_on_invalid_size_input),
 	    cmocka_unit_test(test_update_should_not_clear_pubkey),
@@ -143,6 +148,97 @@ static void test_update_can_update_app(void **state)
 	assert_int_equal(ret, 0);
 
 	assert_true(fakesys_preload_range_contains_data(0, app_buf, APP_SIZE));
+}
+
+static void test_update_finalize_should_fail_w_wrong_app(void **state)
+{
+	const size_t APP_SIZE = MAX_APP_SIZE;
+	const size_t WRITE_SIZE = 127;
+	uint8_t app_buf[MAX_APP_SIZE + 127] = {0};
+
+	// Arrange: valid certificate for APP_DIGEST, but the bytes of a
+	// different app (filled with 0xB0).
+	fakesys_preload_erase();
+	memset(app_buf, 0xB0, APP_SIZE);
+
+	struct app_metadata metadata = {0};
+	memcpy(metadata.pubkey, PUBKEY, sizeof(PUBKEY));
+	fakesys_preload_set_metadata(&metadata);
+
+	struct update_ctx ctx = {0};
+
+	// Act
+	int ret = 0;
+	ret = update_init(&ctx, APP_SIZE, APP_DIGEST, SIGNATURE, APP_NAME);
+	assert_int_equal(ret, 0);
+
+	size_t offset = 0;
+	while (offset < APP_SIZE) {
+		ret = update_write(&ctx, &app_buf[offset], WRITE_SIZE);
+		assert_int_equal(ret, 0);
+		offset += WRITE_SIZE;
+	}
+	assert_true(update_app_is_written(&ctx));
+
+	ret = update_finalize(&ctx);
+
+	assert_int_equal(ret, -1);
+	assert_true(fakesys_preload_get_size() == 0);
+	assert_true(fakesys_preload_contains_pubkey(PUBKEY));
+}
+
+static void test_update_should_accept_padded_last_chunk(void **state)
+{
+	// Not a multiple of the 127 byte chunk size: the last chunk
+	// carries 73 bytes of app and 54 bytes of zero padding.
+	const size_t APP_SIZE = 4 * 127 + 73;
+	const size_t WRITE_SIZE = 127;
+	uint8_t app_buf[MAX_APP_SIZE + 127] = {0};
+	uint8_t chunk[WRITE_SIZE] = {0};
+	uint8_t app_digest[32] = {0};
+	uint8_t app_signature[64] = {0};
+
+	// Arrange: runtime signed certificate for the app we send
+	fakesys_preload_erase();
+	memset(app_buf, 0xA5, APP_SIZE);
+	bv_test_digest(app_digest, app_buf, APP_SIZE);
+	bv_test_sign_cert(app_signature, app_digest, APP_NAME);
+
+	struct app_metadata metadata = {0};
+	memcpy(metadata.pubkey, bv_test_pubkey, sizeof(bv_test_pubkey));
+	fakesys_preload_set_metadata(&metadata);
+
+	struct update_ctx ctx = {0};
+
+	// Act
+	int ret = 0;
+	ret = update_init(&ctx, APP_SIZE, app_digest, app_signature,
+			  APP_NAME);
+	assert_int_equal(ret, 0);
+
+	size_t offset = 0;
+	while (offset + WRITE_SIZE < APP_SIZE) {
+		ret = update_write(&ctx, &app_buf[offset], WRITE_SIZE);
+		assert_int_equal(ret, 0);
+		offset += WRITE_SIZE;
+	}
+
+	// Zero-padded last chunk
+	memset(chunk, 0, sizeof(chunk));
+	memcpy(chunk, &app_buf[offset], APP_SIZE - offset);
+	ret = update_write(&ctx, chunk, WRITE_SIZE);
+	assert_int_equal(ret, 0);
+
+	assert_true(update_app_is_written(&ctx));
+	ret = update_finalize(&ctx);
+
+	// Assert: the committed app matches, and the zero padding has
+	// neither been hashed nor stored.
+	assert_int_equal(ret, 0);
+	assert_true(fakesys_preload_get_size() == APP_SIZE);
+	assert_true(fakesys_preload_range_contains_data(0, app_buf, APP_SIZE));
+	assert_true(
+	    fakesys_preload_range_contains_ff(APP_SIZE, APP_SIZE + 256));
 }
 
 static void test_update_should_fail_w_invalid_signature(void **state)

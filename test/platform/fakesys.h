@@ -17,4 +17,5 @@ bool fakesys_preload_range_contains_data(uint32_t offset, void *data,
 					 size_t data_len);
 
 bool fakesys_preload_contains_pubkey(const uint8_t *expected_pubkey);
+size_t fakesys_preload_get_size(void);
 #endif
