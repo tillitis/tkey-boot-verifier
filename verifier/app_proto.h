@@ -23,8 +23,10 @@ enum appcmd {
 	CMD_SET_PUBKEY = 0x07,
 	CMD_ERASE_AREAS = 0x08,
 
+	// The standardised commands below.
+	CMD_GET_NAMEVERSION = 0xfd,
 	CMD_RESET = 0xfe,
-	CMD_FW_PROBE = 0xff,
+	CMD_FW_PROBE = 0xff, // internal command just for the state machine
 };
 
 void appreply_nok(struct frame_header hdr);

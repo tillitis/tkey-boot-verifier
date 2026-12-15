@@ -37,6 +37,10 @@ void appreply(struct frame_header hdr, enum appcmd rspcode, void *buf)
 		nbytes = 4;
 		break;
 
+	case CMD_GET_NAMEVERSION:
+		nbytes = 32;
+		break;
+
 	case CMD_GET_PUBKEY:
 		nbytes = 128;
 		break;
