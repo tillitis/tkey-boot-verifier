@@ -8,10 +8,12 @@
 
 enum appcmd {
 	CMD_GET_CDI = 0x01,
-	CMD_GET_NAMEVERSION = 0x02,
-	CMD_RESET_WITH_APP_DIGEST = 0x03,
+	CMD_RESET_WITH_APP_DIGEST = 0x02,
+
+	// The standardised commands
+	CMD_GET_NAMEVERSION = 0xfd,
 	CMD_RESET = 0xfe,
-	CMD_FW_PROBE = 0xff,
+	CMD_FW_PROBE = 0xff, // internal command for state machine
 };
 
 void appreply_nok(struct frame_header hdr);
