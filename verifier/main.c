@@ -10,6 +10,7 @@
 #include <tkey/debug.h>
 #include <tkey/led.h>
 #include <tkey/lib.h>
+#include <tkey/name_version.h>
 #include <tkey/platform.h>
 #include <tkey/proto.h>
 #include <tkey/syscall.h>
@@ -44,6 +45,15 @@ static volatile uint32_t *ver		= (volatile uint32_t *) TK1_MMIO_TK1_VERSION;
 #endif
 
 #define ERASE_AREA_STOP 4
+
+// clang-format off
+struct name_version name_version = {
+    .app_name0 = "tk1 ",
+    .app_name1 = "bver",
+    .app_version = 1,
+    /* .platform_version set in main() from TK1_MMIO_TK1_VERSION */
+};
+// clang-format on
 
 // read_command takes a frame header and a command to fill in after
 // parsing. It returns 0 on success.
@@ -295,6 +305,17 @@ enum state wait_for_command(enum state state, struct context *ctx)
 
 		break;
 
+	case CMD_GET_NAMEVERSION:
+		if (pkt.hdr.len != 1) {
+			// Bad length
+			assert(1 == 2);
+		}
+
+		serialize_name_version(rsp, &name_version);
+		appreply(pkt.hdr, CMD_GET_NAMEVERSION, rsp);
+
+		break;
+
 	case CMD_GET_PUBKEY:
 		if (pkt.hdr.len != 1) {
 			// Bad length
@@ -460,6 +481,8 @@ int main(void)
 	if (*ver < TKEY_VERSION_CASTOR) {
 		assert(1 == 2); // Earlier versions not supported
 	}
+
+	memcpy(&name_version.platform_version, (const void *)ver, 4);
 
 	for (;;) {
 		switch (state) {

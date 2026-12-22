@@ -5,11 +5,11 @@
 #include <tkey/debug.h>
 #include <tkey/led.h>
 #include <tkey/lib.h>
+#include <tkey/name_version.h>
 #include <tkey/syscall.h>
 #include <tkey/timer.h>
 #include <tkey/tk1_mem.h>
 
-#include "../verifier/bv_nad.h"
 #include "app_proto.h"
 
 // clang-format off
@@ -19,14 +19,14 @@ static volatile uint32_t *cdi           = (volatile uint32_t *) TK1_MMIO_TK1_CDI
 static volatile uint32_t *cpu_mon_ctrl  = (volatile uint32_t *) TK1_MMIO_TK1_CPU_MON_CTRL;
 static volatile uint32_t *cpu_mon_first = (volatile uint32_t *) TK1_MMIO_TK1_CPU_MON_FIRST;
 static volatile uint32_t *cpu_mon_last  = (volatile uint32_t *) TK1_MMIO_TK1_CPU_MON_LAST;
+static volatile uint32_t *ver           = (volatile uint32_t *) TK1_MMIO_TK1_VERSION;
 // clang-format on
 
 #define CDI_SIZE 32
 
 extern const uint8_t app_led_color;
 extern const uint8_t app_name0[4];
-extern const uint8_t app_name1[4];
-const uint32_t app_version = 0x00000000;
+extern struct name_version name_version;
 
 enum state {
 	STATE_STARTED,
@@ -40,11 +40,11 @@ struct packet {
 
 void debug_putname(void)
 {
-	for (int i = 0; i < sizeof(app_name0); i++) {
-		debug_putchar(app_name0[i]);
+	for (int i = 0; i < sizeof(name_version.app_name0); i++) {
+		debug_putchar(name_version.app_name0[i]);
 	}
-	for (int i = 0; i < sizeof(app_name1); i++) {
-		debug_putchar(app_name1[i]);
+	for (int i = 0; i < sizeof(name_version.app_name1); i++) {
+		debug_putchar(name_version.app_name1[i]);
 	}
 	debug_puts(": ");
 }
@@ -74,8 +74,6 @@ int reset(uint32_t type, uint8_t next_app_data[126],
 static enum state started_commands(enum state state, struct packet pkt)
 {
 	uint8_t rsp[CMDLEN_MAXBYTES] = {0}; // Response
-	size_t rsp_left =
-	    CMDLEN_MAXBYTES; // How many bytes left in response buf
 	int ret = 0;
 
 	// Smallest possible payload length (cmd) is 1 byte.
@@ -109,14 +107,7 @@ static enum state started_commands(enum state state, struct packet pkt)
 			break;
 		}
 
-		memcpy_s(rsp, rsp_left, app_name0, sizeof(app_name0));
-		rsp_left -= sizeof(app_name0);
-
-		memcpy_s(&rsp[4], rsp_left, app_name1, sizeof(app_name1));
-		rsp_left -= sizeof(app_name1);
-
-		memcpy_s(&rsp[8], rsp_left, &app_version, sizeof(app_version));
-
+		serialize_name_version(rsp, &name_version);
 		appreply(pkt.hdr, CMD_GET_NAMEVERSION, rsp);
 
 		break;
@@ -287,6 +278,9 @@ int main(void)
 
 	debug_putname();
 	debug_lf();
+
+	memcpy_s(&name_version.platform_version,
+		 sizeof(name_version.platform_version), (const void *)ver, 4);
 
 	for (;;) {
 		struct packet pkt = {0};

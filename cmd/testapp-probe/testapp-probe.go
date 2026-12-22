@@ -80,7 +80,7 @@ func main() {
 		fmt.Printf("%s\n", cdi)
 
 	case "get-nameversion":
-		nameVer, err := getNameVersion(tk)
+		nameVer, err := tk.GetAppNameVersion()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "%v", err)
 			os.Exit(1)

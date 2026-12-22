@@ -3,7 +3,14 @@
 
 #include <stdint.h>
 #include <tkey/led.h>
+#include <tkey/name_version.h>
 
 const uint8_t app_led_color = LED_BLUE | LED_GREEN;
-const uint8_t app_name0[4] = "tk1 ";
-const uint8_t app_name1[4] = "appA";
+// clang-format off
+struct name_version name_version = {
+    .app_name0 = "tk1 ",
+    .app_name1 = "appA",
+    .app_version = 0,
+    /* .platform_version set in main() from TK1_MMIO_TK1_VERSION */
+};
+// clang-format on

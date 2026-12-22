@@ -271,16 +271,18 @@ The protocol has the following requests and responses:
 | `CMD_STORE_PUBKEY`     | Store public key on flash                          | 128 B    | 0x06   | 32 B public key, 64 B signature                                            | `CMD_STORE_PUBKEY`     |
 | `CMD_SET_PUBKEY`       | Set pubkey used by `CMD_VERIFY`                    | 128 B    | 0x07   | 32 B public key                                                            | `CMD_SET_PUBKEY`       |
 | `CMD_ERASE_AREAS`      | Erase all app storage areas                        | 1 B      | 0x08   | none                                                                       | `CMD_ERASE_AREAS`      |
+| `CMD_GET_NAMEVERSION`  | Identify version of app                            | 1 B      | 0xfd   | none                                                                       | `CMD_GET_NAMEVERSION`  |
 | `CMD_RESET`            | Reset TKey                                         | 128 B    | 0xfe   | 1 B reset type, 126 B next app data                                        | none                   |
 
-| *response*             | *length* | *code* | *data*                       |
-|------------------------|----------|--------|------------------------------|
-| `CMD_UPDATE_APP_INIT`  | 4 B      | 0x03   | 1 B status                   |
-| `CMD_UPDATE_APP_CHUNK` | 4 B      | 0x04   | 1 B status                   |
-| `CMD_GET_PUBKEY`       | 128 B    | 0x05   | 1 B status + 32 B public key |
-| `CMD_STORE_PUBKEY`     | 4 B      | 0x06   | 1 B status                   |
-| `CMD_SET_PUBKEY`       | 4 B      | 0x07   | 1 B status                   |
-| `CMD_ERASE_AREAS`      | 4 B      | 0x08   | 1 B status                   |
+| *response*             | *length* | *code* | *data*                                                               |
+|------------------------|----------|--------|----------------------------------------------------------------------|
+| `CMD_UPDATE_APP_INIT`  | 4 B      | 0x03   | 1 B status                                                           |
+| `CMD_UPDATE_APP_CHUNK` | 4 B      | 0x04   | 1 B status                                                           |
+| `CMD_GET_PUBKEY`       | 128 B    | 0x05   | 1 B status + 32 B public key                                         |
+| `CMD_STORE_PUBKEY`     | 4 B      | 0x06   | 1 B status                                                           |
+| `CMD_SET_PUBKEY`       | 4 B      | 0x07   | 1 B status                                                           |
+| `CMD_ERASE_AREAS`      | 4 B      | 0x08   | 1 B status                                                           |
+| `CMD_GET_NAMEVERSION`  | 32 B     | 0xfd   | 2 * 4 byte name, 32 bit version in LE, 32 bit platform version in LE |
 
 | *status replies* | *code* |
 |------------------|--------|
@@ -301,6 +303,16 @@ well-behaved device applications so the client side can probe for the
 firmware.
 
 ### Commands
+
+#### `CMD_GET_NAMEVERSION`
+
+The standardised GET_NAMEVERSION. The verifier identifies itself with
+`name0` "tk1 ", `name1` "bver", and a version number.
+
+Response:
+
+- `CMD_GET_NAMEVERSION`: 2 * 4 byte name, 32 bit version in LE, 32 bit
+  platform version in LE.
 
 #### `CMD_ERASE_AREAS`
 

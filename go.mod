@@ -2,6 +2,8 @@ module tkey-mgt
 
 go 1.24.1
 
+replace github.com/tillitis/tkeyclient => ../tkeyclient
+
 require (
 	github.com/tillitis/tkey-sign-cli v1.1.2-0.20261126124405-ba63999c8a31
 	github.com/tillitis/tkeyclient v1.4.0
